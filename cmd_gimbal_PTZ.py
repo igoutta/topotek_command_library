@@ -1,15 +1,17 @@
-"""Module for generating PTZ command examples using the Topotek command parser.
+"""
+Module for generating PTZ command examples using the Topotek command parser.
 
-# "U — Uart"
-# "P — Network"
-# "M — Lens"
-# "G — Gimbal"
-# "D — System and Image"
-# "E — Sub-device"
-
-For source_address:
+For Source Address:
 - Use 'P' if sending the command over the network.
 - Use 'U' if sending the command through a Serial port.
+
+For Control:
+- "00" for stop
+- "01" for up
+- "02" for down
+- "03" for left
+- "04" for right
+- "05" for return home/center
 """
 
 from topotek_cmd_parse import build_command
