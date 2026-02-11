@@ -66,15 +66,17 @@ def build_gimbal_speed_command(
 
 
 if __name__ == "__main__":
-    gs_cmd = build_gimbal_speed_command(
-        source="P",  # Use "P" for Network. Use "U" for UART.
-        euler_angle="Y",  # "Y" for Yaw/Heading, "P" for Pitch, "R" for Roll, "YP" for Yaw and Pitch, "RP" for Roll and Pitch and "YPR" for Yaw, Pitch and Roll
-        speed_1=99,  # Between [-9.9,9.9] deg/s without the decimal point. For example, 45 means 4.5 deg/s, -30 means -3.0 deg/s
-    )
-    print(
-        "\tSingle Speed control Gimbal Command =",
-        gs_cmd,
-    )
+    for euler_angle in ["Y", "P", "R"]:
+        for speed_1 in [-80, -20, 0, 20, 80]:
+            gs_cmd = build_gimbal_speed_command(
+                source="P",
+                euler_angle=euler_angle,
+                speed_1=speed_1,
+            )
+            print(
+                "\tSingle Speed control Gimbal Command =",
+                gs_cmd,
+            )
 
     gs_cmd = build_gimbal_speed_command(
         source="P",
