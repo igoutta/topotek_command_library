@@ -1,4 +1,5 @@
-"""Module for generating Zoom control commands using the Topotek command parser.
+"""
+Module for generating Zoom control commands using the Topotek command parser.
 
 For Source Address:
 - Use 'P' if sending the command over the network.
