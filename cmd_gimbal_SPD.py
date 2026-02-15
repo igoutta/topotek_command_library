@@ -11,7 +11,7 @@ Using Euler angles to control gimbal speed:
 Movement direction based on the right-hand rule:
 - Positive to head right, Negative to head left.
 - Positive to pitch down, Negative to pitch up.
-- Positive to roll clockwise, Negative to roll counter-clockwise. ?
+- Positive to roll clockwise, Negative to roll counter-clockwise.
 """
 
 from topotek_cmd_parse import build_command
@@ -67,7 +67,7 @@ def build_gimbal_speed_command(
 
 if __name__ == "__main__":
     for euler_angle in ["Y", "P", "R"]:
-        for speed_1 in [-80, -20, 0, 20, 80]:
+        for speed_1 in [-70, -13, 0, 13, 70]:
             gs_cmd = build_gimbal_speed_command(
                 source="P",
                 euler_angle=euler_angle,
