@@ -1,15 +1,21 @@
-"""Module for generating Locate command examples using the Topotek command parser.
-
-# "U — Uart"
-# "P — Network"
-# "M — Lens"
-# "G — Gimbal"
-# "D — System and Image"
-# "E — Sub-device"
+"""Module for generating Localized Tracking commands using the Topotek command parser.
 
 For source_address:
 - Use 'P' if sending the command over the network.
 - Use 'U' if sending the command through a Serial port.
+
+Tracked information includes:
+- Center point coordinates of the clicked position.
+- Width and height of the box, in the range of [16, 256]
+- Additional tracking information (e.g., whether to enable fuzzy click) can be included in the 5th parameter of the command data.
+
+Parameter conversion rules:
+1. The center point coordinates and width/height must be converted as follows:
+    - Image center is the coordinate origin.
+    - Coordinate system scaled to 2000 no matter width or height.
+        - X range: [-1000, 1000] (right is positive, left is negative)
+        - Y range: [-1000, 1000] (down is positive, up is negative)
+2. X and Y are the coordinates of the center point of the tracking box, not the top-left corner.
 """
 
 import struct
@@ -17,32 +23,32 @@ import struct
 from topotek_cmd_parse import build_command
 
 
-def convert_to_hex_command(
-    preview_x,
-    preview_y,
-    preview_width,
-    preview_height,
-    preview_track_object_width,
-    preview_track_object_height,
-    blur_click_enabled=True,
-    input_space_separate=True,
+def convert_data_input(
+    object_center_x: int,
+    object_center_y: int,
+    object_box_width: int,
+    object_box_height: int,
+    image_size_width: int = 1920,
+    image_size_height: int = 1080,
+    fuzzy_click_enabled: bool = True,
+    space_separated: bool = True,
 ):
-    parameter_x = round(2000 * preview_x / float(preview_width) - 1000)
-    parameter_y = round(2000 * preview_y / float(preview_height) - 1000)
-    parameter_width = round(2000 * preview_track_object_width / float(preview_width))
-    parameter_height = round(2000 * preview_track_object_height / float(preview_height))
+    parameter_x = round(2000 * object_center_x / float(image_size_width) - 1000)
+    parameter_y = round(2000 * object_center_y / float(image_size_height) - 1000)
+    parameter_width = round(2000 * object_box_width / float(image_size_width))
+    parameter_height = round(2000 * object_box_height / float(image_size_height))
     print(
-        "preview_x: {0}\tpreview_y: {1}\tpreview_width: {2}\tpreview_height: {3}\tpreview_track_object_width: {4}\tpreview_track_object_height: {5}".format(
-            preview_x,
-            preview_y,
-            preview_width,
-            preview_height,
-            preview_track_object_width,
-            preview_track_object_height,
+        "Image Size\n\tWidth: {0}\tHeight: {1}\nObject\n\tCenter\n\t\tX: {2}\t\tY: {3}\n\tBox\n\t\tWidth: {4}\tHeight: {5}".format(
+            image_size_width,
+            image_size_height,
+            object_center_x,
+            object_center_y,
+            object_box_width,
+            object_box_height,
         )
     )
     print(
-        "parameter_x: {0}\tparameter_y: {1}\tparameter_width: {2}\tparameter_height: {3}".format(
+        "Parameters\n\tX: {0}\t\tY: {1}\n\tWidth: {2}\tHeight: {3}".format(
             parameter_x,
             parameter_y,
             parameter_width,
@@ -50,46 +56,45 @@ def convert_to_hex_command(
         )
     )
 
-    if blur_click_enabled:
-        blur_click_value = 8
+    if fuzzy_click_enabled:
+        fuzzy_click_descriptor = 8
     else:
-        blur_click_value = 0
+        fuzzy_click_descriptor = 0
+
     vals = (
         parameter_x,
         parameter_y,
         parameter_width,
         parameter_height,
-        blur_click_value,
+        fuzzy_click_descriptor,
     )
 
     packed = b"".join(struct.pack(">h", v) for v in vals)
-    if input_space_separate:
+    if space_separated:
         return " ".join(f"{byte:02X}" for byte in packed)
     else:
         return packed.hex().upper()
 
 
 def build_loc_command(
-    preview_x,
-    preview_y,
-    preview_width,  # only support 1920*1080 now
-    preview_height,  # only support 1920*1080 now
-    preview_track_object_width,
-    preview_track_object_height,
+    object_center_x,
+    object_center_y,
+    object_width,
+    object_height,
+    image_width,
+    image_height,
     source,
     destination,
 ):
-    input_space_separated = True
-    input_data_hex = convert_to_hex_command(
-        preview_x,
-        preview_y,
-        preview_width,
-        preview_height,
-        preview_track_object_width,
-        preview_track_object_height,
-        input_space_separated,
+    input_data_hex = convert_data_input(
+        object_center_x=object_center_x,
+        object_center_y=object_center_y,
+        object_box_width=object_width,
+        object_box_height=object_height,
+        image_size_width=image_width,
+        image_size_height=image_height,
     )
-    print("input_data_hex = ", input_data_hex)
+    print("Data input in HEX = ", input_data_hex)
     cmd_hex = build_command(
         frame_header="#tp",  # variable-length command
         source_address=source,  # source address: UART. If sending from a ground station over the network, use 'P' instead.
@@ -98,7 +103,7 @@ def build_loc_command(
         identifier_bit="LOC",  # 3-character identifier
         data=input_data_hex,  # hex data (space-separated)
         data_mode="Hex",  # input mode: Hexadecimal
-        input_space_separated=input_space_separated,  # input bytes must be space-separated
+        input_space_separated=True,  # input bytes must be space-separated
         output_format="Hex",  # output mode: Hexadecimal
         output_space_separated=True,  # output bytes will be space-separated
     )
@@ -107,15 +112,14 @@ def build_loc_command(
 
 
 if __name__ == "__main__":
-    ###########  # LOC command
     loc_cmd = build_loc_command(
-        preview_x=960,
-        preview_y=540,
-        preview_width=1920,  # only support 1920*1080 now
-        preview_height=1080,  # only support 1920*1080 now
-        preview_track_object_width=64,
-        preview_track_object_height=64,
+        object_center_x=960,
+        object_center_y=540,
+        object_width=64,
+        object_height=64,
+        image_width=1920,
+        image_height=1080,
         source="P",
-        destination="E",
+        destination="D",
     )
     print("\tLOC Command =", loc_cmd)
