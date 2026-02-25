@@ -113,12 +113,12 @@ def build_loc_command(
 
 if __name__ == "__main__":
     loc_cmd = build_loc_command(
-        object_center_x=960,
-        object_center_y=540,
-        object_width=64,
-        object_height=64,
-        image_width=1920,
-        image_height=1080,
+        object_center_x=1280 / 2,
+        object_center_y=720 / 2,
+        object_width=128,
+        object_height=128,
+        image_width=1280,
+        image_height=720,
         source="P",
         destination="D",
     )
