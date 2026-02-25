@@ -66,17 +66,18 @@ def build_gimbal_speed_command(
 
 
 if __name__ == "__main__":
-    for euler_angle in ["Y", "P", "R"]:
-        for speed_1 in [-70, -13, 0, 13, 70]:
+    angles = {"Y": "Yaw", "P": "Pitch", "R": "Roll"}
+    angles_values = [-70, -13, 0, 13, 70]
+    print("Single Speed control Gimbal Command")
+    for euler_angle in angles.keys():
+        print(f"\t{angles[euler_angle]}:")
+        for speed_1 in angles_values:
             gs_cmd = build_gimbal_speed_command(
                 source="P",
                 euler_angle=euler_angle,
                 speed_1=speed_1,
             )
-            print(
-                "\tSingle Speed control Gimbal Command =",
-                gs_cmd,
-            )
+            print(f"\t\t{speed_1} deg/s= {gs_cmd}")
 
     gs_cmd = build_gimbal_speed_command(
         source="P",
