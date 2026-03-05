@@ -10,7 +10,7 @@ For the payload:
 0A: reverse operation (if in Daytime, switch to Night; if in Night, switch to Daytime)
 """
 
-from topotek_cmd_parse import build_command
+from topotek_protocol import build_command
 
 cmd_output = build_command(
     frame_header="#TP",

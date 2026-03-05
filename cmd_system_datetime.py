@@ -17,7 +17,7 @@ that automatically use the current system time.
 
 from datetime import datetime, timedelta, timezone
 
-from topotek_cmd_parse import build_command
+from topotek_protocol import build_command
 
 
 def build_local_time(

@@ -26,7 +26,7 @@ For combined Yaw&Pitch:
 Destination is fixed to 'G' (gimbal).
 """
 
-from topotek_cmd_parse import build_command, signed_to_hex
+from topotek_protocol import build_command, signed_to_hex
 
 
 def build_gimbal_gyro_angle_command(
@@ -36,7 +36,6 @@ def build_gimbal_gyro_angle_command(
     speed_1: int,
     angle_2: float = 0.0,
     speed_2: int = 0,
-    output_space_separated: bool = True,
 ) -> str:
     """
     Build a gyroscopic gimbal angle control command.

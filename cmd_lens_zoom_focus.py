@@ -12,7 +12,7 @@ Frame header: "#tp"
 
 from typing import Optional
 
-from topotek_cmd_parse import build_command, signed_to_hex
+from topotek_protocol import build_command, signed_to_hex
 
 
 def build_zoom_focus_set(

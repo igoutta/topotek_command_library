@@ -11,7 +11,7 @@ Data bits:
 Destination is fixed to 'M' (Lens).
 """
 
-from topotek_cmd_parse import build_command
+from topotek_protocol import build_command
 
 ZOOM_ACTIONS = {
     "stop": "00",

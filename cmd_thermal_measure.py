@@ -12,7 +12,7 @@ are based on the full protocol resolution of 640x512. To convert them to display
 >>> x_disp, y_disp = from_protocol_coords(px, py, display_width, display_height)
 """
 
-from topotek_cmd_parse import build_command
+from topotek_protocol import build_command
 
 # Fixed protocol resolution
 PROTOCOL_WIDTH = 640

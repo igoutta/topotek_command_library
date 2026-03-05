@@ -19,7 +19,7 @@ Thermal imaging photo: snap_1_idx.jpeg
 Thermal imaging measurement data: raw_idx.raw
 """
 
-from topotek_cmd_parse import build_command
+from topotek_protocol import build_command
 
 ###########  1. Capture a picture ASCII data input
 

@@ -35,7 +35,7 @@ IMPORTANT:
 
 import struct
 
-from topotek_cmd_parse import build_command
+from topotek_protocol import build_command
 
 
 def convert_data_input(

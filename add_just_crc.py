@@ -1,4 +1,4 @@
-from topotek_cmd_parse import calculate_crc
+from topotek_protocol import calculate_crc
 
 # data = "#tpPGCwGIM00002D00002D"
 # data = "#tpPG6wGIR00002D"

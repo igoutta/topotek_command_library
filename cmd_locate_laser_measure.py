@@ -12,7 +12,7 @@ For data in ASCII:
 - 03 Continuous Measurement Transmit
 """
 
-from topotek_cmd_parse import build_command
+from topotek_protocol import build_command
 
 cmd_output = build_command(
     frame_header="#TP",  # frame header

@@ -12,10 +12,10 @@ Payload options for PIP mode:
 0A - Next mode (switch to the next PIP mode in sequence)
 """
 
-from topotek_cmd_parse import build_command
+from topotek_protocol import build_command
 
 cmd_output = build_command(
-    frame_header="#tp",
+    frame_header="#TP",
     source_address="P",  # source address:
     destination_address="D",  # destination address: System/Image module
     control_bit="w",  # write command

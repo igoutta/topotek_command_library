@@ -31,7 +31,7 @@ transmission over binary-safe channels.
 
 import struct
 
-from topotek_cmd_parse import build_command
+from topotek_protocol import build_command
 
 
 def build_gps_command(

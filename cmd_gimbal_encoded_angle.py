@@ -24,17 +24,16 @@ Example (move yaw to -50.00° at speed 30):
     #tP P G 6 w GAY EC78 1E ??   (EC78 = -5000, 1E = 30)
 """
 
-from topotek_cmd_parse import build_command, signed_to_hex
+from topotek_protocol import build_command, signed_to_hex
 
 
-def build_gimbal_angle_mag_command(
+def build_gimbal_angle_mag_set(
     source: str,
     axis: str,
     angle_1: float,
     speed_1: int,
     angle_2: float = 0,
     speed_2: int = 0,
-    output_space_separated: bool = True,
 ) -> str:
     """
     Build a magnetic-encoded gimbal angle control command.
@@ -98,16 +97,52 @@ def build_gimbal_angle_mag_command(
         identifier = "GAM"
 
     return build_command(
-        frame_header="#tP",
+        frame_header="#tp",
         source_address=source,
         destination_address="G",
         control_bit="w",
         identifier_bit=identifier,
         data=data,
-        data_mode="HEX",
-        input_space_separated=False,
-        output_format="HEX",
-        output_space_separated=output_space_separated,
+    )
+
+
+"""Module for acquiring gimbal pose (magnetic-encoded angles).
+
+Command reference: Protocol document section 3.3 "Pose acquisition"
+
+This command reads the current yaw, pitch, and roll angles from the gimbal's magnetic encoders.
+Identifier: GAC
+Control bit: 'r' (read)
+Data bits: "00" (always)
+
+The device responds with a string like:
+    #tp G U C r GAC Y0Y1Y2Y3 P0P1P2P3 R0R1R2R3 CC
+where each angle is a 4-character hex representation of a signed 16-bit value (0.01° per LSB).
+
+Destination is fixed to 'G' (gimbal).
+Frame header: "#TP" (fixed length, data length 2)
+"""
+
+
+def build_gimbal_pose_mag_read(source: str) -> str:
+    """
+    Build a command to read the current magnetic‑encoded gimbal pose.
+
+    Args:
+        source: Source address ('P' for network, 'U' for UART).
+
+    Returns:
+        ASCII command string (e.g., "#TP P G 2 r GAC 00 XX").
+    """
+    return build_command(
+        frame_header="#TP",
+        source_address=source,
+        destination_address="G",
+        control_bit="r",
+        identifier_bit="GAC",
+        data="00",  # read request payload
+        data_mode="ASCII",
+        output_format="ASCII",  # result is ASCII string
     )
 
 
@@ -115,9 +150,13 @@ if __name__ == "__main__":
     # Single axis examples
     print("Single axis magnetic angle commands:")
     for ax, angle, sp in [("Y", -50.0, 30), ("P", 45.5, 20), ("R", -10.0, 15)]:
-        cmd = build_gimbal_angle_mag_command("P", ax, angle, sp)
+        cmd = build_gimbal_angle_mag_set("P", ax, angle, sp)
         print(f"  {ax}: {cmd}")
 
     # Dual axis example
-    cmd = build_gimbal_angle_mag_command("P", "YP", -50.0, 30, 20.0, 25)
+    cmd = build_gimbal_angle_mag_set("P", "YP", -50.0, 30, 20.0, 25)
     print("  YP (yaw & pitch):", cmd)
+
+    print("\nGimbal magnetic pose read command (Network):")
+    cmd = build_gimbal_pose_mag_read("P")
+    print(f"  {cmd}")

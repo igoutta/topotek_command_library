@@ -44,7 +44,7 @@ which is not enough to make up for 0, so it finally becomes 0x08C,
 and the final command sequence #tpPD6wDZM00F08C84
 """
 
-from topotek_cmd_parse import build_command
+from topotek_protocol import build_command
 
 cmd_output = build_command(
     frame_header="#tp",

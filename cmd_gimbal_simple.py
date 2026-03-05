@@ -14,7 +14,7 @@ For Control:
 - "05" for return home/center
 """
 
-from topotek_cmd_parse import build_command
+from topotek_protocol import build_command
 
 cmd_output = build_command(
     frame_header="#TP",

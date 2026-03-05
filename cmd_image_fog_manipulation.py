@@ -10,7 +10,7 @@ X1X2 - Fog Penetration
     [0,255]
 """
 
-from topotek_cmd_parse import build_command
+from topotek_protocol import build_command
 
 
 def build_dfg_command(

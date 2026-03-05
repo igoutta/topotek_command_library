@@ -16,7 +16,7 @@ Destination is fixed to 'M' (Lens).
 Frame header: "#tp"
 """
 
-from topotek_cmd_parse import build_command
+from topotek_protocol import build_command
 
 FOCUS_ACTIONS = {
     "stop": "00",

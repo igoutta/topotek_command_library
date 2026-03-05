@@ -10,7 +10,7 @@ Track payload:
 - 02: Start detection for data to target tracking
 """
 
-from topotek_cmd_parse import build_command
+from topotek_protocol import build_command
 
 cmd_output = build_command(
     frame_header="#TP",

@@ -33,7 +33,7 @@ and control bit 'w' (write). The output is typically in hex format.
 
 import struct
 
-from topotek_cmd_parse import build_command
+from topotek_protocol import build_command
 
 
 def build_uav_command(

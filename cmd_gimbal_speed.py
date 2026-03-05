@@ -25,7 +25,7 @@ All speeds are signed 8-bit values (range -99 .. +99, unit 0.1°/s) represented 
 Single-axis commands use frame header "#TP", multi-axis use "#tp". Destination is always 'G'.
 """
 
-from topotek_cmd_parse import build_command, signed_to_hex
+from topotek_protocol import build_command, signed_to_hex
 
 
 def build_gimbal_speed_command(
