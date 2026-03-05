@@ -10,12 +10,27 @@ Tracked information includes:
 - Additional tracking information (e.g., whether to enable fuzzy click) can be included in the 5th parameter of the command data.
 
 Parameter conversion rules:
-1. The center point coordinates and width/height must be converted as follows:
+1. Image size is fixed at 1920x1080 for the conversion. If your input coordinates are based on a different resolution,
+   you must first scale them to fit within 1920x1080 before applying the conversion formulas.
+2. The center point coordinates and width/height must be converted as follows:
     - Image center is the coordinate origin.
     - Coordinate system scaled to 2000 no matter width or height.
         - X range: [-1000, 1000] (right is positive, left is negative)
         - Y range: [-1000, 1000] (down is positive, up is negative)
-2. X and Y are the coordinates of the center point of the tracking box, not the top-left corner.
+3. X and Y are the coordinates of the center point of the tracking box, not the top-left corner.
+
+IMPORTANT:
+- The command is variable-length, so use frame header "#tp".
+- The data must be in Hexadecimal format, space-separated, and the total length of the data bytes must be 10 (5 parameters * 2 bytes each).
+- The 5 parameters are: center_x, center_y, box_width, box_height, and fuzzy_click_descriptor (0 or 8).
+- The command identifier bit is "LOC".
+- Example command data (for center at (0, 0), box size 128x128, fuzzy click enabled):
+    - center_x = 0 -> 00 00
+    - center_y = 0 -> 00 00
+    - box_width = 128 -> 00 80
+    - box_height = 128 -> 00 80
+    - fuzzy_click_descriptor = 8 -> 00 08 in hex
+    - Combined data: "00 00 00 00 00 80 00 80 00 08"
 """
 
 import struct
@@ -81,8 +96,6 @@ def build_loc_command(
     object_center_y,
     object_width,
     object_height,
-    image_width,
-    image_height,
     source,
     destination,
 ):
@@ -91,8 +104,6 @@ def build_loc_command(
         object_center_y=object_center_y,
         object_box_width=object_width,
         object_box_height=object_height,
-        image_size_width=image_width,
-        image_size_height=image_height,
     )
     print("Data input in HEX = ", input_data_hex)
     cmd_hex = build_command(
@@ -113,12 +124,10 @@ def build_loc_command(
 
 if __name__ == "__main__":
     loc_cmd = build_loc_command(
-        object_center_x=1280 / 2,
-        object_center_y=720 / 2,
+        object_center_x=1920 / 2,
+        object_center_y=1080 / 2,
         object_width=128,
         object_height=128,
-        image_width=1280,
-        image_height=720,
         source="P",
         destination="D",
     )

@@ -1,100 +1,132 @@
-"""Module for generating command Move gimbal by angle using the Topotek command parser.
+"""Module for generating gimbal gyroscopic angle control commands using the Topotek parser.
 
-Using Euler angles to control gimbal angle with a fixed speed:
-- Yaw (Y): Rotation around the vertical axis (heading).
-- Pitch (P): Rotation around the lateral axis (tilt).
-- Roll (R): Rotation around the longitudinal axis (roll).
-- Yaw and Pitch together (M).
+Command reference: Protocol document section 3.2 "Gyroscope angle control"
+
+These commands move the gimbal to a specific absolute angle in the world coordinate system
+(gyroscope-stabilized). For example, setting pitch to 90° makes the camera point straight
+down regardless of aircraft attitude.
 
 Movement direction based on the right-hand rule:
 - Positive to head right, Negative to head left.
 - Positive to pitch down, Negative to pitch up.
 - Positive to roll clockwise, Negative to roll counter-clockwise.
+Available identifiers:
+- GIG: Yaw angle control (range -150.00° .. +150.00°)
+- GIP: Pitch angle control (range -90.00° .. +90.00°)
+- GIR: Roll angle control (range -90.00° .. +90.00°)
+- GIM: Combined Yaw & Pitch control
 
-Specifications:
-- Yaw angle range: [-150, 150] degrees
-- Pitch and Roll angle range: [-90, 90] degrees
-- Speed is specified in degrees per second (deg/s) and must be between 0 and 99.
-   > For example, a speed value of 30 corresponds to 3.0 deg/s.
+All commands use frame header "#tP" (binary length) and require hex output.
+The data format for a single axis is:
+    angle (4 hex chars, signed 16‑bit, 0.01° per LSB) +
+    speed (2 hex chars, 0..99, unit 0.1°/s)
+For combined Yaw&Pitch:
+    yaw_angle (4) + yaw_speed (2) + pitch_angle (4) + pitch_speed (2)
+
+Destination is fixed to 'G' (gimbal).
 """
 
-from topotek_cmd_parse import build_command
+from topotek_cmd_parse import build_command, signed_to_hex
 
 
-def build_gimbal_angle_command(
+def build_gimbal_gyro_angle_command(
     source: str,
-    euler_angle: str,
+    axis: str,
     angle_1: float,
     speed_1: int,
     angle_2: float = 0.0,
     speed_2: int = 0,
-):
-    if euler_angle not in ["Y", "P", "R", "M"]:
-        raise ValueError(
-            "Invalid euler_angle value. Must be one of 'Y', 'P', 'R', 'M'."
-        )
-    if euler_angle in ["Y", "M"]:
-        if not (-150 <= angle_1 <= 150):
-            raise ValueError("angle_1 must be between -150 and 150.")
-    else:  # P or R
-        if not (-90 <= angle_1 <= 90):
-            raise ValueError("angle_1 must be between -90 and 90.")
-    if not (-90 <= angle_2 <= 90):
-        raise ValueError("angle_2 must be between -90 and 90.")
-    if not (0 <= speed_1 <= 99):
-        raise ValueError("speed_1 must be between 0 and 99.")
-    if not (0 <= speed_2 <= 99):
-        raise ValueError("speed_2 must be between 0 and 99.")
+    output_space_separated: bool = True,
+) -> str:
+    """
+    Build a gyroscopic gimbal angle control command.
 
-    if euler_angle in ["Y", "P", "R"]:
-        frame_header = "#tp"
-        identifier_bit = f"GI{euler_angle}"
-        data = f"{hex(int(angle_1 * 100) + 0x10000)[-4:].upper()}{hex(speed_1)[-2:].upper()}"
-    else:  # M for Yaw and Pitch
-        frame_header = "#tp"
-        identifier_bit = "GIM"
-        data = f"{hex(int(angle_1 * 100) + 0x10000)[-4:].upper()}{hex(speed_1)[-2:].upper()}{hex(int(angle_2 * 100) + 0x10000)[-4:].upper()}{hex(speed_2)[-2:].upper()}"
+    Args:
+        source: Source address ('P' for network, 'U' for UART).
+        axis: One of 'Y', 'P', 'R' for single axis, or 'M' for yaw+pitch.
+        angle_1: Angle for first axis in degrees.
+        speed_1: Rotation speed for first axis (0..99, unit 0.1 deg/s).
+        angle_2: Angle for second axis if axis='M' (pitch).
+        speed_2: Speed for second axis if axis='M'.
+        output_space_separated: Insert spaces in hex output.
+
+    Returns:
+        Hex command string.
+
+    Raises:
+        ValueError on invalid parameters.
+    """
+    # Validate axis
+    if axis not in ["Y", "P", "R", "M"]:
+        raise ValueError("axis must be 'Y', 'P', 'R', or 'M'")
+
+    # Angle ranges (degrees)
+    ranges = {
+        "Y": (-150.00, 150.00),
+        "P": (-90.00, 90.00),
+        "R": (-90.00, 90.00),
+        "M": {"yaw": (-150.00, 150.00), "pitch": (-90.00, 90.00)},
+    }
+
+    # Speed range
+    if not (0 <= speed_1 <= 99):
+        raise ValueError("speed_1 must be between 0 and 99")
+    if axis == "M" and (speed_2 is None or not (0 <= speed_2 <= 99)):
+        raise ValueError("speed_2 must be between 0 and 99 for M axis")
+
+    # Convert angles to signed 16-bit hex (4 digits)
+    if axis in ["Y", "P", "R"]:
+        min_a, max_a = ranges[axis]
+        if not (min_a <= angle_1 <= max_a):
+            raise ValueError(f"Angle for {axis} must be in [{min_a}, {max_a}]")
+        angle_hex = signed_to_hex(int(round(angle_1 * 100)), digits=4)
+        speed_hex = f"{speed_1:02X}"
+        data = angle_hex + speed_hex
+        identifier = f"GI{axis}"  # GIG, GIP, GIR
+    else:  # M
+        # angle_1 is yaw, angle_2 is pitch
+        yaw_min, yaw_max = ranges["M"]["yaw"]
+        pitch_min, pitch_max = ranges["M"]["pitch"]
+        if not (yaw_min <= angle_1 <= yaw_max):
+            raise ValueError(f"Yaw angle must be in [{yaw_min}, {yaw_max}]")
+        if not (pitch_min <= angle_2 <= pitch_max):
+            raise ValueError(f"Pitch angle must be in [{pitch_min}, {pitch_max}]")
+        yaw_hex = signed_to_hex(int(round(angle_1 * 100)), digits=4)
+        yaw_speed_hex = f"{speed_1:02X}"
+        pitch_hex = signed_to_hex(int(round(angle_2 * 100)), digits=4)
+        pitch_speed_hex = f"{speed_2:02X}"
+        data = yaw_hex + yaw_speed_hex + pitch_hex + pitch_speed_hex
+        identifier = "GIM"
+
     return build_command(
-        frame_header=frame_header,
-        source_address=source,  # source address: UART or Network
-        destination_address="G",  # destination address: Gimbal module
-        control_bit="w",  # write command
-        identifier_bit=identifier_bit,  # 3-character identifier for "Speed"
-        data=data,  # payload formatted as "EulerAngle:A1:Speed2"
+        frame_header="#tp",
+        source_address=source,
+        destination_address="G",
+        control_bit="w",
+        identifier_bit=identifier,
+        data=data,
     )
 
 
 if __name__ == "__main__":
-    for angle_1 in [-150, -95, 0, 95, 150]:
-        ga_cmd = build_gimbal_angle_command(
-            source="P",
-            euler_angle="Y",
-            angle_1=angle_1,
-            speed_1=90,  # Between [0,99] deg/s. For example, 30 means 3.0 deg/s
+    print("Single axis gyroscopic angle commands:")
+    for angle in [-150, -95, 0, 95, 150]:
+        ga_cmd = build_gimbal_gyro_angle_command(
+            source="P", axis="Y", angle_1=angle, speed_1=90
         )
         print(
-            "\tEuler Angle control Gimbal Command =",
+            f"\tY with {angle}° = ",
             ga_cmd,
         )
-    for euler_angle in ["P", "R"]:
-        for angle_1 in [-90, -45, 0, 45, 90]:
-            ga_cmd = build_gimbal_angle_command(
-                source="P",
-                euler_angle=euler_angle,
-                angle_1=angle_1,
-                speed_1=30,  # Between [0,99] deg/s. For example, 30 means 3.0 deg/s
+    for ax in ["P", "R"]:
+        for angle in [-90, -45, 0, 45, 90]:
+            ga_cmd = build_gimbal_gyro_angle_command(
+                source="P", axis=ax, angle_1=angle, speed_1=30
             )
             print(
-                "\tEuler Angle control Gimbal Command =",
+                f"\t{ax} with {angle}° = ",
                 ga_cmd,
             )
 
-    ga_cmd = build_gimbal_angle_command(
-        source="P",
-        euler_angle="M",  # "Y" for Yaw/Heading, "P" for Pitch, "R" for Roll and "M" for Yaw and Pitch
-        angle_1=0,
-        speed_1=45,
-        angle_2=0,
-        speed_2=45,
-    )
-    print("\tYaw and Pitch angle control Gimbal Command =", ga_cmd)
+    cmd = build_gimbal_gyro_angle_command("P", "M", -50.0, 30, 20.0, 25)
+    print("  M (yaw & pitch):", cmd)
