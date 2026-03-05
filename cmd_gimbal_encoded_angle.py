@@ -106,18 +106,28 @@ def build_gimbal_angle_mag_set(
     )
 
 
-"""Module for acquiring gimbal pose (magnetic-encoded angles).
+"""Module for gimbal magnetic-encoded pose acquisition and active transmission control.
 
-Command reference: Protocol document section 3.3 "Pose acquisition"
+Command reference:
+- Section 3.3 "Pose acquisition" (GAC - read current magnetic angles)
+- Section 3.4 "The gimbal posture is actively sent" (GAA - enable/disable automatic transmission)
 
-This command reads the current yaw, pitch, and roll angles from the gimbal's magnetic encoders.
-Identifier: GAC
-Control bit: 'r' (read)
-Data bits: "00" (always)
+GAC (read):
+    Control bit: 'r'
+    Identifier: GAC
+    Data: "00"
+    Response: #tp G U C r GAC Y0Y1Y2Y3 P0P1P2P3 R0R1R2R3 CC
 
-The device responds with a string like:
-    #tp G U C r GAC Y0Y1Y2Y3 P0P1P2P3 R0R1R2R3 CC
-where each angle is a 4-character hex representation of a signed 16-bit value (0.01° per LSB).
+GAA (set active transmission):
+    Control bit: 'w'
+    Identifier: GAA
+    Data: x1x2 (two ASCII hex digits) - 01 enable, 00 disable
+
+GAA (query current state):
+    Control bit: 'r'
+    Identifier: GAA
+    Data: "00"
+    Response: #TP G U 2 r GAA x1x2 CC
 
 Destination is fixed to 'G' (gimbal).
 Frame header: "#TP" (fixed length, data length 2)
@@ -126,13 +136,13 @@ Frame header: "#TP" (fixed length, data length 2)
 
 def build_gimbal_pose_mag_read(source: str) -> str:
     """
-    Build a command to read the current magnetic‑encoded gimbal pose.
+    Build a command to read the current magnetic-encoded gimbal pose.
 
     Args:
         source: Source address ('P' for network, 'U' for UART).
 
     Returns:
-        ASCII command string (e.g., "#TP P G 2 r GAC 00 XX").
+        ASCII command string.
     """
     return build_command(
         frame_header="#TP",
@@ -140,18 +150,62 @@ def build_gimbal_pose_mag_read(source: str) -> str:
         destination_address="G",
         control_bit="r",
         identifier_bit="GAC",
-        data="00",  # read request payload
-        data_mode="ASCII",
-        output_format="ASCII",  # result is ASCII string
+        data="00",
+    )
+
+
+def build_gimbal_posture_active_set(source: str, enable: bool) -> str:
+    """
+    Enable or disable active transmission of gimbal posture (GAA).
+
+    Args:
+        source: Source address ('P' or 'U').
+        enable: True to enable, False to disable.
+
+    Returns:
+        ASCII command string.
+    """
+    data = "01" if enable else "00"
+    return build_command(
+        frame_header="#TP",
+        source_address=source,
+        destination_address="G",
+        control_bit="w",
+        identifier_bit="GAA",
+        data=data,
+    )
+
+
+def build_gimbal_posture_active_read(source: str) -> str:
+    """
+    Query the current state of active posture transmission (GAA).
+
+    Args:
+        source: Source address ('P' or 'U').
+
+    Returns:
+        ASCII command string.
+    """
+    return build_command(
+        frame_header="#TP",
+        source_address=source,
+        destination_address="G",
+        control_bit="r",
+        identifier_bit="GAA",
+        data="00",
     )
 
 
 if __name__ == "__main__":
     # Single axis examples
     print("Single axis magnetic angle commands:")
-    for ax, angle, sp in [("Y", -50.0, 30), ("P", 45.5, 20), ("R", -10.0, 15)]:
-        cmd = build_gimbal_angle_mag_set("P", ax, angle, sp)
-        print(f"  {ax}: {cmd}")
+    for angle in [-150, -95, 0, 95, 150]:
+        cmd = build_gimbal_angle_mag_set("P", "Y", angle, 45)
+        print(f"\tY with {angle}° : {cmd}")
+    for ax in ["P", "R"]:
+        for angle in [-90, -45, 0, 45, 90]:
+            cmd = build_gimbal_angle_mag_set("P", ax, angle, 45)
+            print(f"\t{ax} with {angle}° = {cmd}")
 
     # Dual axis example
     cmd = build_gimbal_angle_mag_set("P", "YP", -50.0, 30, 20.0, 25)
@@ -160,3 +214,10 @@ if __name__ == "__main__":
     print("\nGimbal magnetic pose read command (Network):")
     cmd = build_gimbal_pose_mag_read("P")
     print(f"  {cmd}")
+
+    print("\nGimbal active posture set (GAA):")
+    print(f"  Enable:  {build_gimbal_posture_active_set('P', True)}")
+    print(f"  Disable: {build_gimbal_posture_active_set('P', False)}")
+
+    print("\nGimbal active posture read (GAA):")
+    print(f"  {build_gimbal_posture_active_read('P')}")

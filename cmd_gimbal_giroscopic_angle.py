@@ -113,19 +113,13 @@ if __name__ == "__main__":
         ga_cmd = build_gimbal_gyro_angle_command(
             source="P", axis="Y", angle_1=angle, speed_1=90
         )
-        print(
-            f"\tY with {angle}° = ",
-            ga_cmd,
-        )
+        print(f"\tY with {angle}° = {ga_cmd}")
     for ax in ["P", "R"]:
         for angle in [-90, -45, 0, 45, 90]:
             ga_cmd = build_gimbal_gyro_angle_command(
                 source="P", axis=ax, angle_1=angle, speed_1=30
             )
-            print(
-                f"\t{ax} with {angle}° = ",
-                ga_cmd,
-            )
+            print(f"\t{ax} with {angle}° = {ga_cmd}")
 
     cmd = build_gimbal_gyro_angle_command("P", "M", -50.0, 30, 20.0, 25)
     print("  M (yaw & pitch):", cmd)
