@@ -24,13 +24,7 @@ IMPORTANT:
 - The data must be in Hexadecimal format, space-separated, and the total length of the data bytes must be 10 (5 parameters * 2 bytes each).
 - The 5 parameters are: center_x, center_y, box_width, box_height, and fuzzy_click_descriptor (0 or 8).
 - The command identifier bit is "LOC".
-- Example command data (for center at (0, 0), box size 128x128, fuzzy click enabled):
-    - center_x = 0 -> 00 00
-    - center_y = 0 -> 00 00
-    - box_width = 128 -> 00 80
-    - box_height = 128 -> 00 80
-    - fuzzy_click_descriptor = 8 -> 00 08 in hex
-    - Combined data: "00 00 00 00 00 80 00 80 00 08"
+- All 16-bit values are sent in **big-endian** order (as shown in the protocol example).
 """
 
 import struct
@@ -47,11 +41,16 @@ def convert_data_input(
     image_size_height: int = 1080,
     fuzzy_click_enabled: bool = True,
     space_separated: bool = True,
-):
+) -> str:
+    """
+    Convert pixel coordinates to protocol parameters.
+    Returns a hex string (space-separated by default).
+    """
     parameter_x = round(2000 * object_center_x / float(image_size_width) - 1000)
     parameter_y = round(2000 * object_center_y / float(image_size_height) - 1000)
     parameter_width = round(2000 * object_box_width / float(image_size_width))
     parameter_height = round(2000 * object_box_height / float(image_size_height))
+
     print(
         "Image Size\n\tWidth: {0}\tHeight: {1}\nObject\n\tCenter\n\t\tX: {2}\t\tY: {3}\n\tBox\n\t\tWidth: {4}\tHeight: {5}".format(
             image_size_width,
@@ -71,11 +70,7 @@ def convert_data_input(
         )
     )
 
-    if fuzzy_click_enabled:
-        fuzzy_click_descriptor = 8
-    else:
-        fuzzy_click_descriptor = 0
-
+    fuzzy_click_descriptor = 8 if fuzzy_click_enabled else 0
     vals = (
         parameter_x,
         parameter_y,
@@ -84,6 +79,7 @@ def convert_data_input(
         fuzzy_click_descriptor,
     )
 
+    # Pack as big‑endian signed shorts (">h" for each)
     packed = b"".join(struct.pack(">h", v) for v in vals)
     if space_separated:
         return " ".join(f"{byte:02X}" for byte in packed)
@@ -92,43 +88,47 @@ def convert_data_input(
 
 
 def build_loc_command(
-    object_center_x,
-    object_center_y,
-    object_width,
-    object_height,
-    source,
-    destination,
-):
+    object_center_x: int,
+    object_center_y: int,
+    object_width: int,
+    object_height: int,
+    source: str,
+    destination: str = "D",
+    fuzzy_click: bool = True,
+) -> str:
+    """
+    Build a LOC (target location) command.
+    """
     input_data_hex = convert_data_input(
         object_center_x=object_center_x,
         object_center_y=object_center_y,
         object_box_width=object_width,
         object_box_height=object_height,
+        fuzzy_click_enabled=fuzzy_click,
     )
-    print("Data input in HEX = ", input_data_hex)
-    cmd_hex = build_command(
-        frame_header="#tp",  # variable-length command
-        source_address=source,  # source address: UART. If sending from a ground station over the network, use 'P' instead.
-        destination_address=destination,  # destination address: Gimbal
-        control_bit="w",  # write command
-        identifier_bit="LOC",  # 3-character identifier
-        data=input_data_hex,  # hex data (space-separated)
-        data_mode="Hex",  # input mode: Hexadecimal
-        input_space_separated=True,  # input bytes must be space-separated
-        output_format="Hex",  # output mode: Hexadecimal
-        output_space_separated=True,  # output bytes will be space-separated
+    print("Data input in HEX =", input_data_hex)
+    return build_command(
+        frame_header="#tp",
+        source_address=source,
+        destination_address=destination,
+        control_bit="w",
+        identifier_bit="LOC",
+        data=input_data_hex,
+        data_mode="HEX",
+        input_space_separated=True,
+        output_format="HEX",
+        output_space_separated=True,
     )
-
-    return cmd_hex
 
 
 if __name__ == "__main__":
     loc_cmd = build_loc_command(
-        object_center_x=1920 / 2,
-        object_center_y=1080 / 2,
+        object_center_x=1920 // 2,
+        object_center_y=1080 // 2,
         object_width=128,
         object_height=128,
         source="P",
         destination="D",
+        fuzzy_click=True,
     )
     print("\tLOC Command =", loc_cmd)
