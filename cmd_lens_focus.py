@@ -48,7 +48,7 @@ def build_focus_control(
         raise ValueError(f"action must be one of {list(FOCUS_ACTIONS.keys())}")
 
     return build_command(
-        frame_header="#tp",
+        frame_header="#TP",
         source_address=source,
         destination_address="M",
         control_bit="w",
