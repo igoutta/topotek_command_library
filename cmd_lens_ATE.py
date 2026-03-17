@@ -38,7 +38,7 @@ def build_ate_set(source: str, mode: str) -> str:
     data = ATE_MODES[mode_lower]
 
     return build_command(
-        frame_header="#tp",
+        frame_header="#TP",
         source_address=source,
         destination_address="M",
         control_bit="w",
