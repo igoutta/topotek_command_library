@@ -305,17 +305,20 @@ if __name__ == "__main__":
     # 5.12.1
     resp_1 = "320256 1234 5678"
     print(
-        f"\tMaximum and image center temperature: '{resp_1}' -> \n\t{parse_temperature_response_1(resp_1)}"
+        f"\tMaximum and image center temperature: '{resp_1}' -> \n\t",
+        parse_temperature_response_1(resp_1),
     )
 
     # 5.12.2
     resp_2 = "320256 1234 320256 5678 9012"
     print(
-        f"\n\tMaximum, minimum and image center temperature: '{resp_2}' -> \n\t{parse_temperature_response_2(resp_2)}"
+        f"\n\tMaximum, minimum and image center temperature: '{resp_2}' -> \n\t",
+        parse_temperature_response_2(resp_2),
     )
 
     # 5.12.3
     resp_3 = "300 300 03 03 1234"
     print(
-        f"\n\tBox temperature (supported by some models): '{resp_3}' -> \n\t{parse_temperature_response_3(resp_3)}"
+        f"\n\tBox temperature (supported by some models): '{resp_3}' -> \n\t",
+        parse_temperature_response_3(resp_3),
     )
